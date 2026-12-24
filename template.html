@@ -1,0 +1,521 @@
+<title>Training Load Ledger</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500;600&family=Public+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+:root{
+  --paper:#F1F4F2; --surface:#FFFFFF; --surface-2:#E7EDEA; --sunken:#DCE4E0;
+  --ink:#101A1D; --ink-2:#41525A; --ink-3:#76878D; --line:#D4DDD8;
+  --accent:#0B6F78; --accent-soft:#CFE4E4; --accent-ink:#075158;
+  --fresh:#2C806F; --warn:#B26A1C; --danger:#9C3227;
+  --h0:#E7EDEA; --h1:#EFE3CC; --h2:#E5C589; --h3:#D9954B; --h4:#C05C2F; --h5:#8C2E22;
+  --on-heat:#FFF6EC; --shadow:0 1px 2px rgba(16,26,29,.06),0 6px 16px -8px rgba(16,26,29,.14);
+  --display:"Bricolage Grotesque",Georgia,serif;
+  --ui:"Public Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#0C1315; --surface:#151E21; --surface-2:#1C272B; --sunken:#101A1D;
+  --ink:#E9F0ED; --ink-2:#A8B7BC; --ink-3:#748287; --line:#243136;
+  --accent:#4FB3B9; --accent-soft:#17383B; --accent-ink:#8FD3D7;
+  --fresh:#54B49E; --warn:#D69346; --danger:#D2685A;
+  --h0:#182226; --h1:#3A3527; --h2:#6B5228; --h3:#96602C; --h4:#B4602F; --h5:#8C2E22;
+  --on-heat:#FFF6EC; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 20px -10px rgba(0,0,0,.6);
+}}
+:root[data-theme="dark"]{
+  --paper:#0C1315; --surface:#151E21; --surface-2:#1C272B; --sunken:#101A1D;
+  --ink:#E9F0ED; --ink-2:#A8B7BC; --ink-3:#748287; --line:#243136;
+  --accent:#4FB3B9; --accent-soft:#17383B; --accent-ink:#8FD3D7;
+  --fresh:#54B49E; --warn:#D69346; --danger:#D2685A;
+  --h0:#182226; --h1:#3A3527; --h2:#6B5228; --h3:#96602C; --h4:#B4602F; --h5:#8C2E22;
+  --on-heat:#FFF6EC; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 20px -10px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--ui);line-height:1.5;
+  -webkit-font-smoothing:antialiased;padding:0}
+.wrap{max-width:1340px;margin:0 auto;padding:28px 24px 64px;display:flex;flex-direction:column;gap:22px}
+h1,h2,h3{margin:0;font-family:var(--display);text-wrap:balance;letter-spacing:-.015em}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.eyebrow{font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+
+/* masthead ------------------------------------------------------- */
+.masthead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;
+  border-bottom:2px solid var(--ink);padding-bottom:14px}
+.masthead h1{font-size:clamp(28px,4vw,40px);font-weight:700;line-height:1.05}
+.masthead .sub{color:var(--ink-2);font-size:13.5px;margin-top:5px;max-width:56ch}
+.stamp{text-align:right;font-size:11px;color:var(--ink-3);font-family:var(--mono);line-height:1.7}
+.flag{display:flex;gap:10px;align-items:baseline;padding:11px 14px;border-radius:3px;
+  background:var(--h1);border-left:3px solid var(--h3);font-size:12.5px;color:var(--ink-2)}
+.flag b{color:var(--ink);font-weight:600}
+
+/* readout strip -------------------------------------------------- */
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(178px,1fr));
+  background:var(--surface);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.tile{padding:15px 17px 14px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
+.tile:last-child{border-right:none}
+.tile .v{font-family:var(--mono);font-size:29px;font-weight:500;line-height:1.05;letter-spacing:-.02em}
+.tile .d{font-size:11.5px;color:var(--ink-3);line-height:1.35}
+.tile svg{margin-top:5px}
+.state{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;
+  letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:2px;align-self:flex-start}
+.state::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+.s-fresh{color:var(--fresh);background:color-mix(in srgb,var(--fresh) 13%,transparent)}
+.s-ok{color:var(--accent-ink);background:var(--accent-soft)}
+.s-warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 15%,transparent)}
+.s-bad{color:var(--danger);background:color-mix(in srgb,var(--danger) 15%,transparent)}
+
+/* main grid ------------------------------------------------------ */
+.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(320px,.85fr);gap:22px;align-items:start}
+@media(max-width:1000px){.grid{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:22px;min-width:0}
+
+.calbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:11px}
+.calbar h2{font-size:19px;font-weight:700}
+.nav{display:flex;gap:6px}
+.nav button{font-family:var(--mono);font-size:13px;width:30px;height:30px;border-radius:3px;
+  border:1px solid var(--line);background:var(--surface);color:var(--ink-2);cursor:pointer;line-height:1}
+.nav button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.nav button:disabled{opacity:.35;cursor:default}
+.nav button.today{width:auto;padding:0 11px;font-family:var(--ui);font-weight:600;font-size:11.5px}
+
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.dow{text-align:center;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--ink-3);padding-bottom:5px}
+.day{position:relative;min-height:88px;border:1px solid var(--line);border-radius:3px;background:var(--surface);
+  padding:6px 7px 7px;display:flex;flex-direction:column;gap:4px;cursor:pointer;text-align:left;
+  font:inherit;color:inherit;transition:border-color .12s,transform .12s}
+.day:hover{border-color:var(--accent)}
+.day:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.day.void{background:transparent;border-color:transparent;cursor:default;pointer-events:none}
+.day.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.day.today .dnum{color:var(--accent);font-weight:600}
+.day.today .dnum::after{content:"";display:inline-block;width:4px;height:4px;border-radius:50%;
+  background:var(--accent);margin-left:4px;vertical-align:middle}
+.dhead{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.dnum{font-family:var(--mono);font-size:12px;color:var(--ink-2)}
+.dload{font-family:var(--mono);font-size:10.5px;font-weight:600;color:var(--ink-3)}
+.day.hot .dnum,.day.hot .dload{color:var(--on-heat);opacity:.92}
+.chip{font-size:10.5px;line-height:1.3;padding:2.5px 5px;border-radius:2px;background:var(--surface-2);
+  color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  border-left:2px solid var(--ink-3)}
+.day.hot .chip{background:rgba(255,246,236,.17);color:var(--on-heat);border-left-color:rgba(255,246,236,.6)}
+.noted{position:absolute;bottom:5px;right:6px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.day.hot .noted{background:var(--on-heat)}
+
+/* chart ---------------------------------------------------------- */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:17px 19px 15px}
+.card>h3{font-size:14.5px;font-weight:700;margin-bottom:2px}
+.card .hint{font-size:11.5px;color:var(--ink-3);margin-bottom:12px;max-width:62ch}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:9px;font-size:11px;color:var(--ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.key{width:11px;height:9px;border-radius:1px;flex:none}
+.chartbox{overflow-x:auto}
+.chartbox svg{display:block;min-width:520px;width:100%;height:auto}
+
+/* session panel -------------------------------------------------- */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:4px;position:sticky;top:18px;
+  max-height:calc(100vh - 36px);overflow-y:auto}
+@media(max-width:1000px){.panel{position:static;max-height:none}}
+.phead{padding:15px 18px 13px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.phead h2{font-size:17px;font-weight:700}
+.phead .pmeta{font-size:11.5px;color:var(--ink-3);margin-top:3px;font-family:var(--mono)}
+.pbody{padding:16px 18px 20px;display:flex;flex-direction:column;gap:16px}
+.empty{padding:44px 22px;text-align:center;color:var(--ink-3);font-size:13px;line-height:1.6}
+
+.sess{border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.sess>header{padding:11px 13px;background:var(--surface-2);border-bottom:1px solid var(--line)}
+.sess h3{font-size:14px;font-weight:700;line-height:1.25}
+.sess .when{font-size:11px;color:var(--ink-3);font-family:var(--mono);margin-top:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));background:var(--surface)}
+.stat{padding:8px 10px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stat .k{font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3)}
+.stat .v{font-family:var(--mono);font-size:14px;font-weight:500;margin-top:1px}
+.wx{display:flex;flex-wrap:wrap;gap:4px 14px;padding:9px 13px;background:var(--sunken)}
+.wx span{display:inline-flex;align-items:baseline;gap:4px;font-size:11px;color:var(--ink-3)}
+.wx i{font-style:normal;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase}
+.wx b{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--ink)}
+
+/* notes ---------------------------------------------------------- */
+.notes{padding:13px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:11px}
+.notes .eyebrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.saved{font-size:10px;letter-spacing:.04em;text-transform:none;color:var(--ink-3);font-family:var(--mono)}
+.saved.on{color:var(--fresh)}
+.feels{display:flex;flex-wrap:wrap;gap:5px}
+.feel{font:inherit;font-size:11.5px;padding:4px 10px;border-radius:99px;cursor:pointer;
+  border:1px solid var(--line);background:var(--surface);color:var(--ink-2)}
+.feel:hover{border-color:var(--accent)}
+.feel[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+:root[data-theme="dark"] .feel[aria-pressed="true"],
+:root:not([data-theme="light"]) .feel[aria-pressed="true"]{color:#0C1315}
+.rpe{display:flex;align-items:center;gap:11px}
+.rpe input{flex:1;accent-color:var(--accent);min-width:0}
+.rpe output{font-family:var(--mono);font-size:19px;font-weight:600;min-width:2.2ch;text-align:right}
+.rpe .cap{font-size:10.5px;color:var(--ink-3);min-width:8.5ch;line-height:1.25}
+textarea{width:100%;min-height:74px;resize:vertical;font:inherit;font-size:12.5px;line-height:1.55;
+  padding:9px 10px;border-radius:3px;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+textarea:focus,.feel:focus-visible,input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+textarea::placeholder{color:var(--ink-3)}
+.offline{font-size:11.5px;color:var(--warn);padding:9px 11px;background:color-mix(in srgb,var(--warn) 10%,transparent);
+  border-radius:3px;line-height:1.45}
+footer{border-top:1px solid var(--line);padding-top:14px;font-size:11.5px;color:var(--ink-3);line-height:1.7}
+footer code{font-family:var(--mono);font-size:11px;background:var(--surface-2);padding:1px 5px;border-radius:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="masthead">
+    <div>
+      <h1>Training Load Ledger</h1>
+      <p class="sub">Every session from Garmin Connect, scored on one effort curve, set against the
+        weather you actually ran in and what you said it felt like.</p>
+    </div>
+    <div class="stamp" id="stamp"></div>
+  </header>
+  <div id="sampleFlag"></div>
+
+  <section class="readout" id="readout"></section>
+
+  <div class="grid">
+    <div class="col">
+      <section>
+        <div class="calbar">
+          <h2 id="monthLabel">—</h2>
+          <div class="nav">
+            <button id="prev" type="button" aria-label="Previous month">&larr;</button>
+            <button id="today" class="today" type="button">Today</button>
+            <button id="next" type="button" aria-label="Next month">&rarr;</button>
+          </div>
+        </div>
+        <div class="cal" id="cal"></div>
+      </section>
+
+      <section class="card">
+        <h3>Fitness, fatigue, and the gap between them</h3>
+        <p class="hint">Daily load is exponentially weighted two ways: slowly over
+          <span class="num" id="ctlD"></span> days for fitness, quickly over
+          <span class="num" id="atlD"></span> days for fatigue. Form is fitness minus fatigue &mdash;
+          deeply negative means you are carrying more fatigue than the fitness built to absorb it.</p>
+        <div class="chartbox"><svg id="chart" role="img" aria-label="Training load over time"></svg></div>
+        <div class="legend">
+          <span><i class="key" style="background:var(--accent-soft);border:1px solid var(--accent)"></i>Fitness</span>
+          <span><i class="key" style="background:var(--h4)"></i>Fatigue</span>
+          <span><i class="key" style="background:var(--h2)"></i>Daily load</span>
+        </div>
+      </section>
+    </div>
+
+    <aside class="panel" id="panel"></aside>
+  </div>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+const DATA = __DASHBOARD_DATA__;
+const ACTS = DATA.activities || [];
+const DAYS = DATA.days || {};
+const byDay = {};
+ACTS.forEach(a => (byDay[a.date] ||= []).push(a));
+
+const FEELS = ["Strong","Smooth","Steady","Flat","Heavy","Rough","Niggle"];
+const RPE_CAP = {1:"nothing",2:"very easy",3:"easy",4:"steady",5:"moderate",6:"tempo",
+  7:"hard",8:"very hard",9:"near max",10:"all out"};
+const TYPE_HUE = {running:"#0B6F78",trail_running:"#2C806F",treadmill_running:"#0B6F78",
+  cycling:"#B26A1C",road_biking:"#B26A1C",mountain_biking:"#8C2E22",indoor_cycling:"#B26A1C",
+  lap_swimming:"#3A6EA5",open_water_swimming:"#3A6EA5",strength_training:"#6B4E8C",
+  hiking:"#4A7A3C",walking:"#75878D",yoga:"#9C6B8E",rowing:"#3A6EA5"};
+
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const parse = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y,m-1,d); };
+const TODAY = iso(new Date());
+const pretty = t => t.replace(/_/g," ").replace(/\b\w/g,c => c.toUpperCase());
+const esc = s => String(s).replace(/[&<>"']/g,c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---- effort scale: quintiles of days that actually had training ---- */
+const loads = Object.values(DAYS).map(d => d.load).filter(v => v > 0).sort((a,b) => a-b);
+const q = p => loads.length ? loads[Math.min(loads.length-1, Math.floor(p*loads.length))] : 0;
+const BREAKS = [q(.2), q(.4), q(.6), q(.8)];
+function heat(load){
+  if (!load) return 0;
+  return 1 + BREAKS.filter(b => load > b).length;
+}
+
+/* ---- notes: db-backed, keyed by activity id ---- */
+let db = null, notes = {}, saveTimers = {};
+const noteDot = {};
+
+function noteOf(id){ return notes[id] || {}; }
+function dayHasNote(date){ return (byDay[date]||[]).some(a => {
+  const n = noteOf(a.id); return n.remarks || n.feel || n.rpe; }); }
+
+/* ================= readout ================= */
+function renderReadout(){
+  const keys = Object.keys(DAYS).sort();
+  const last = DAYS[keys[keys.length-1]] || {};
+  const spark = keys.slice(-56);
+  const tiles = [
+    { k:"Fitness", v:last.fitness ?? 0, d:"42-day weighted load", series:spark.map(k => DAYS[k].fitness), col:"var(--accent)" },
+    { k:"Fatigue", v:last.fatigue ?? 0, d:"7-day weighted load", series:spark.map(k => DAYS[k].fatigue), col:"var(--h4)" },
+    { k:"Form", v:last.form ?? 0, d:"fitness minus fatigue", state:formState(last.form), series:spark.map(k => DAYS[k].form), col:"var(--ink-3)" },
+    { k:"Acute : chronic", v:last.acwr ?? "—", d:"this week against the last six", state:acwrState(last.acwr) },
+    { k:"Last 7 days", v:Math.round(keys.slice(-7).reduce((s,k) => s + DAYS[k].load, 0)),
+      d:`${keys.slice(-7).filter(k => DAYS[k].load > 0).length} of 7 days trained` }
+  ];
+  document.getElementById("readout").innerHTML = tiles.map(t => `
+    <div class="tile">
+      <div class="eyebrow">${t.k}</div>
+      <div class="v">${typeof t.v === "number" ? (Number.isInteger(t.v) ? t.v : t.v.toFixed(t.k === "Acute : chronic" ? 2 : 1)) : t.v}</div>
+      ${t.state ? `<div class="state ${t.state[1]}">${t.state[0]}</div>` : ""}
+      <div class="d">${t.d}</div>
+      ${t.series ? sparkline(t.series, t.col) : ""}
+    </div>`).join("");
+}
+function formState(f){
+  if (f == null) return null;
+  if (f > 5) return ["Fresh","s-fresh"];
+  if (f > -10) return ["Balanced","s-ok"];
+  if (f > -25) return ["Loaded","s-warn"];
+  return ["Overreached","s-bad"];
+}
+function acwrState(r){
+  if (r == null) return null;
+  if (r < 0.8) return ["Detraining","s-ok"];
+  if (r <= 1.3) return ["Sweet spot","s-fresh"];
+  if (r <= 1.5) return ["Ramping fast","s-warn"];
+  return ["Spike risk","s-bad"];
+}
+function sparkline(vals, col){
+  if (!vals.length) return "";
+  const w = 150, h = 26, lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
+  const pts = vals.map((v,i) => `${(i/(vals.length-1)*w).toFixed(1)},${(h - (v-lo)/span*h).toFixed(1)}`);
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" preserveAspectRatio="none" aria-hidden="true">
+    <polyline points="${pts.join(" ")}" fill="none" stroke="${col}" stroke-width="1.5"
+      stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="${w}" cy="${(h-(vals[vals.length-1]-lo)/span*h).toFixed(1)}" r="2.2" fill="${col}"/>
+  </svg>`;
+}
+
+/* ================= calendar ================= */
+let cursor = (() => { const d = parse(ACTS.length ? ACTS[ACTS.length-1].date : TODAY); return new Date(d.getFullYear(), d.getMonth(), 1); })();
+let selected = ACTS.length ? ACTS[ACTS.length-1].date : TODAY;
+
+function renderCal(){
+  const y = cursor.getFullYear(), m = cursor.getMonth();
+  document.getElementById("monthLabel").textContent =
+    cursor.toLocaleString(undefined,{month:"long"}) + " " + y;
+  const first = new Date(y,m,1), lead = first.getDay(), total = new Date(y,m+1,0).getDate();
+  let html = ["S","M","T","W","T","F","S"].map((d,i) => `<div class="dow" aria-hidden="true">${d}</div>`).join("");
+  for (let i = 0; i < lead; i++) html += `<div class="day void"></div>`;
+  for (let d = 1; d <= total; d++){
+    const key = iso(new Date(y,m,d)), day = DAYS[key] || {load:0}, acts = byDay[key] || [];
+    const lvl = heat(day.load);
+    const bg = lvl ? `background:var(--h${lvl});` : "";
+    html += `<button class="day${lvl >= 4 ? " hot" : ""}${key === selected ? " sel" : ""}${key === TODAY ? " today" : ""}"
+        style="${bg}" data-day="${key}" type="button"
+        aria-label="${key}, ${acts.length} session${acts.length === 1 ? "" : "s"}, load ${Math.round(day.load)}">
+      <div class="dhead"><span class="dnum">${d}</span>${day.load ? `<span class="dload">${Math.round(day.load)}</span>` : ""}</div>
+      ${acts.slice(0,3).map(a => `<span class="chip" style="border-left-color:${TYPE_HUE[a.type] || "var(--ink-3)"}">${esc(a.name)}</span>`).join("")}
+      ${acts.length > 3 ? `<span class="chip">+${acts.length-3} more</span>` : ""}
+      ${dayHasNote(key) ? `<span class="noted" title="has notes"></span>` : ""}
+    </button>`;
+  }
+  document.getElementById("cal").innerHTML = html;
+  document.querySelectorAll(".day[data-day]").forEach(b =>
+    b.addEventListener("click", () => { selected = b.dataset.day; renderCal(); renderPanel(); }));
+  const keys = Object.keys(DAYS).sort();
+  document.getElementById("prev").disabled = keys.length && iso(new Date(y,m,1)) <= keys[0];
+  document.getElementById("next").disabled = keys.length && iso(new Date(y,m+1,1)) > keys[keys.length-1];
+}
+
+/* ================= chart ================= */
+function renderChart(){
+  const keys = Object.keys(DAYS).sort();
+  if (!keys.length) return;
+  const W = 900, H = 250, L = 46, R = 14, T = 14, B = 30;
+  const iw = W-L-R, ih = H-T-B;
+  const maxY = Math.max(10, ...keys.map(k => Math.max(DAYS[k].fitness, DAYS[k].fatigue, DAYS[k].load)));
+  const step = Math.pow(10, Math.floor(Math.log10(maxY/4))) * ([1,2,5,10].find(s => maxY/4 <= s*Math.pow(10,Math.floor(Math.log10(maxY/4)))) || 1);
+  const top = Math.ceil(maxY/step)*step;
+  const x = i => L + (keys.length === 1 ? iw/2 : i/(keys.length-1)*iw);
+  const y = v => T + ih - (v/top)*ih;
+  const path = f => keys.map((k,i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(f(DAYS[k])).toFixed(1)}`).join(" ");
+
+  let g = "";
+  for (let v = 0; v <= top; v += step){
+    g += `<line x1="${L}" y1="${y(v).toFixed(1)}" x2="${W-R}" y2="${y(v).toFixed(1)}"
+      stroke="var(--line)" stroke-width="1"/>
+      <text x="${L-8}" y="${(y(v)+3.5).toFixed(1)}" text-anchor="end" font-size="10"
+      font-family="var(--mono)" fill="var(--ink-3)">${v}</text>`;
+  }
+  const bw = Math.max(1, iw/keys.length - 1);
+  const bars = keys.map((k,i) => DAYS[k].load > 0
+    ? `<rect x="${(x(i)-bw/2).toFixed(1)}" y="${y(DAYS[k].load).toFixed(1)}" width="${bw.toFixed(1)}"
+        height="${Math.max(0.6, ih - (y(DAYS[k].load)-T)).toFixed(1)}" fill="var(--h2)" opacity=".85"/>` : "").join("");
+  let ticks = "", seen = "";
+  keys.forEach((k,i) => {
+    const mo = k.slice(0,7);
+    if (mo !== seen && k.slice(8) === "01" || i === 0){
+      if (mo === seen) return;
+      seen = mo;
+      ticks += `<text x="${x(i).toFixed(1)}" y="${H-9}" text-anchor="middle" font-size="10"
+        font-family="var(--mono)" fill="var(--ink-3)">${parse(k).toLocaleString(undefined,{month:"short"})}</text>`;
+    }
+  });
+  document.getElementById("chart").setAttribute("viewBox", `0 0 ${W} ${H}`);
+  document.getElementById("chart").innerHTML = `${g}
+    <path d="${path(d => d.fitness)} L${x(keys.length-1).toFixed(1)} ${y(0).toFixed(1)} L${x(0).toFixed(1)} ${y(0).toFixed(1)} Z"
+      fill="var(--accent-soft)" opacity=".85"/>
+    ${bars}
+    <path d="${path(d => d.fitness)}" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="${path(d => d.fatigue)}" fill="none" stroke="var(--h4)" stroke-width="1.6" stroke-linejoin="round"/>
+    ${ticks}`;
+}
+
+/* ================= session panel ================= */
+function renderPanel(){
+  const acts = byDay[selected] || [], day = DAYS[selected] || {};
+  const d = parse(selected);
+  const head = `<div class="phead">
+      <h2>${d.toLocaleDateString(undefined,{weekday:"long", month:"long", day:"numeric"})}</h2>
+      <div class="pmeta">load ${Math.round(day.load||0)} &nbsp;·&nbsp; form ${day.form ?? "—"}${
+        day.resting_hr ? ` &nbsp;·&nbsp; rest HR ${day.resting_hr}` : ""}${
+        day.sleep_hours ? ` &nbsp;·&nbsp; slept ${day.sleep_hours}h` : ""}</div>
+    </div>`;
+  if (!acts.length){
+    document.getElementById("panel").innerHTML = head +
+      `<div class="empty">No sessions logged.<br>Rest is training too &mdash; it is where the
+        fitness curve actually catches up.</div>`;
+    return;
+  }
+  document.getElementById("panel").innerHTML = head + `<div class="pbody">${acts.map(sessionCard).join("")}</div>`;
+  wireNotes();
+}
+
+function sessionCard(a){
+  const n = noteOf(a.id);
+  const stats = [
+    ["Load", Math.round(a.load)],
+    ["Time", a.minutes >= 60 ? `${Math.floor(a.minutes/60)}:${String(Math.round(a.minutes%60)).padStart(2,"0")}` : `${Math.round(a.minutes)}m`],
+    a.distance_mi ? ["Dist", `${a.distance_mi} mi`] : null,
+    a.avg_pace_min_mi ? ["Pace", `${Math.floor(a.avg_pace_min_mi)}:${String(Math.round(a.avg_pace_min_mi%1*60)).padStart(2,"0")}`] : null,
+    a.avg_hr ? ["Avg HR", a.avg_hr] : null,
+    a.max_hr ? ["Max HR", a.max_hr] : null,
+    a.elev_gain_ft ? ["Gain", `${a.elev_gain_ft} ft`] : null,
+    a.aerobic_te ? ["Aero TE", a.aerobic_te] : null
+  ].filter(Boolean);
+  const w = a.weather;
+  return `<article class="sess" data-id="${a.id}">
+    <header>
+      <h3 style="border-left:3px solid ${TYPE_HUE[a.type] || "var(--ink-3)"};padding-left:8px">${esc(a.name)}</h3>
+      <div class="when">${a.start_time} &nbsp;·&nbsp; ${pretty(a.type)}${a.location ? " · " + esc(a.location) : ""}</div>
+    </header>
+    <div class="stats">${stats.map(([k,v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("")}</div>
+    ${w ? `<div class="wx">
+        <span><i>Air</i><b>${Math.round(w.temp_f)}°</b>${w.feels_like_f != null && Math.abs(w.feels_like_f-w.temp_f) >= 3 ? `<i>felt ${Math.round(w.feels_like_f)}°</i>` : ""}</span>
+        ${w.humidity != null ? `<span><i>Hum</i><b>${Math.round(w.humidity)}%</b></span>` : ""}
+        ${w.wind_mph != null ? `<span><i>Wind</i><b>${Math.round(w.wind_mph)}</b><i>mph</i></span>` : ""}
+        ${w.precip_in ? `<span><i>Rain</i><b>${w.precip_in}"</b></span>` : ""}
+        ${w.conditions ? `<span><i>${esc(w.conditions)}</i></span>` : ""}
+      </div>` : ""}
+    <div class="notes">
+      <div class="eyebrow">How it felt <span class="saved" data-saved="${a.id}"></span></div>
+      <div class="rpe">
+        <span class="cap" data-cap="${a.id}">${n.rpe ? RPE_CAP[n.rpe] : "unrated"}</span>
+        <input type="range" min="1" max="10" step="1" value="${n.rpe || 5}" data-rpe="${a.id}"
+          aria-label="Perceived effort, 1 to 10">
+        <output data-out="${a.id}">${n.rpe || "–"}</output>
+      </div>
+      <div class="feels">${FEELS.map(f =>
+        `<button class="feel" type="button" data-feel="${a.id}" data-val="${f}"
+          aria-pressed="${n.feel === f}">${f}</button>`).join("")}</div>
+      <textarea data-remarks="${a.id}" placeholder="Legs, breathing, surface, head&mdash;what do you want to remember about this one?">${esc(n.remarks || "")}</textarea>
+    </div>
+  </article>`;
+}
+
+/* ================= note persistence ================= */
+function wireNotes(){
+  document.querySelectorAll("[data-rpe]").forEach(el => {
+    el.addEventListener("input", () => {
+      const id = el.dataset.rpe, v = +el.value;
+      document.querySelector(`[data-out="${id}"]`).textContent = v;
+      document.querySelector(`[data-cap="${id}"]`).textContent = RPE_CAP[v];
+      queueSave(id, {rpe: v});
+    });
+  });
+  document.querySelectorAll("[data-feel]").forEach(el => {
+    el.addEventListener("click", () => {
+      const id = el.dataset.feel, val = el.dataset.val;
+      const on = el.getAttribute("aria-pressed") === "true";
+      document.querySelectorAll(`[data-feel="${id}"]`).forEach(b => b.setAttribute("aria-pressed","false"));
+      if (!on) el.setAttribute("aria-pressed","true");
+      queueSave(id, {feel: on ? "" : val});
+    });
+  });
+  document.querySelectorAll("[data-remarks]").forEach(el => {
+    el.addEventListener("input", () => queueSave(el.dataset.remarks, {remarks: el.value}));
+  });
+  if (!db) document.querySelectorAll(".notes").forEach(n => {
+    if (n.querySelector(".offline")) return;
+    n.insertAdjacentHTML("beforeend",
+      `<div class="offline">Notes aren't saving in this view &mdash; the page couldn't reach its
+        store. Copy anything you type before you leave.</div>`);
+  });
+}
+
+function queueSave(id, patch){
+  notes[id] = Object.assign({}, notes[id], patch);
+  const badge = document.querySelector(`[data-saved="${id}"]`);
+  if (badge){ badge.textContent = "saving…"; badge.classList.remove("on"); }
+  clearTimeout(saveTimers[id]);
+  saveTimers[id] = setTimeout(async () => {
+    if (!db){ if (badge) badge.textContent = "not saved"; return; }
+    try {
+      await db.doc(`notes/${id}`).set(Object.assign({}, notes[id], {updated_at: new Date().toISOString()}));
+      if (badge){ badge.textContent = "saved"; badge.classList.add("on"); }
+      renderCal();
+    } catch (e) {
+      if (badge){ badge.textContent = e.code === "revoked" ? "no access" : "save failed"; }
+    }
+  }, 700);
+}
+
+/* ================= chrome ================= */
+function renderChrome(){
+  const r = DATA.range || {};
+  document.getElementById("stamp").innerHTML =
+    `${ACTS.length} sessions · ${r.start || "?"} → ${r.end || "?"}<br>` +
+    `HR model ${DATA.hr_model ? DATA.hr_model.rest + "–" + DATA.hr_model.max + " bpm" : "—"}<br>` +
+    `built ${(DATA.generated_at || "").replace("T"," ").slice(0,16)}`;
+  document.getElementById("ctlD").textContent = 42;
+  document.getElementById("atlD").textContent = 7;
+  if (DATA.sample) document.getElementById("sampleFlag").innerHTML =
+    `<div class="flag"><b>Example data.</b> These sessions are generated placeholders so you can see the
+      dashboard working — none of it is yours. Run <code>fetch_garmin.py</code> then
+      <code>render.py</code> and this banner disappears.</div>`;
+  document.getElementById("foot").innerHTML =
+    `Effort is Banister TRIMP — minutes weighted by heart-rate reserve on an exponential curve — computed
+     the same way for every session, so the curve doesn't step when a device omits its own number.
+     Sessions with no recorded heart rate are placed on that same curve from their typical metabolic cost.
+     Max HR ${DATA.hr_model ? DATA.hr_model.max + " bpm, " + esc(DATA.hr_model.max_source) : "unset"};
+     change it in <code>config.json</code> and rebuild. Weather is the observed hourly reading at each
+     session's start time and coordinates, from Open-Meteo.`;
+}
+
+/* ================= boot ================= */
+document.getElementById("prev").addEventListener("click", () => { cursor.setMonth(cursor.getMonth()-1); renderCal(); });
+document.getElementById("next").addEventListener("click", () => { cursor.setMonth(cursor.getMonth()+1); renderCal(); });
+document.getElementById("today").addEventListener("click", () => {
+  const t = new Date(); cursor = new Date(t.getFullYear(), t.getMonth(), 1);
+  selected = TODAY; renderCal(); renderPanel();
+});
+renderChrome(); renderReadout(); renderCal(); renderChart(); renderPanel();
+
+claude.use("db").then(store => {
+  if (!store) return;
+  db = store;
+  store.collection("notes").onSnapshot(snap => {
+    snap.docs.forEach(d => { notes[d.id] = d.data() || {}; });
+    renderCal(); renderPanel();
+  }, err => { if (err.code === "revoked") db = null; });
+}).catch(() => {});
+</script>

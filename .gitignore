@@ -1,0 +1,8 @@
+# Garmin login tokens -- never commit
+cache/
+# Raw/intermediate data (includes exact GPS coordinates)
+data/
+.DS_Store
+__pycache__/
+*.pyc
+.env

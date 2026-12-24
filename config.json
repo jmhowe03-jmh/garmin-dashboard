@@ -1,0 +1,10 @@
+{
+  "hr_rest": 50,
+  "hr_max": null,
+  "age": null,
+  "trimp_coefficient": 1.92,
+  "units": "imperial",
+  "lookback_days": 180,
+  "ctl_days": 42,
+  "atl_days": 7
+}
