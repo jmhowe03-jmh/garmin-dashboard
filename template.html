@@ -1,3 +1,7 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Training Load Ledger</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500;600&family=Public+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
@@ -33,6 +37,8 @@
 body{background:var(--paper);color:var(--ink);font-family:var(--ui);line-height:1.5;
   -webkit-font-smoothing:antialiased;padding:0}
 .wrap{max-width:1340px;margin:0 auto;padding:28px 24px 64px;display:flex;flex-direction:column;gap:22px}
+.wrap>*{min-width:0}
+@media(max-width:600px){.wrap{padding:20px 16px 48px}}
 h1,h2,h3{margin:0;font-family:var(--display);text-wrap:balance;letter-spacing:-.015em}
 .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .eyebrow{font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
@@ -77,10 +83,10 @@ h1,h2,h3{margin:0;font-family:var(--display);text-wrap:balance;letter-spacing:-.
 .nav button:disabled{opacity:.35;cursor:default}
 .nav button.today{width:auto;padding:0 11px;font-family:var(--ui);font-weight:600;font-size:11.5px}
 
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
 .dow{text-align:center;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;
   color:var(--ink-3);padding-bottom:5px}
-.day{position:relative;min-height:88px;border:1px solid var(--line);border-radius:3px;background:var(--surface);
+.day{position:relative;min-width:0;min-height:88px;border:1px solid var(--line);border-radius:3px;background:var(--surface);
   padding:6px 7px 7px;display:flex;flex-direction:column;gap:4px;cursor:pointer;text-align:left;
   font:inherit;color:inherit;transition:border-color .12s,transform .12s}
 .day:hover{border-color:var(--accent)}
@@ -158,6 +164,37 @@ textarea::placeholder{color:var(--ink-3)}
   border-radius:3px;line-height:1.45}
 footer{border-top:1px solid var(--line);padding-top:14px;font-size:11.5px;color:var(--ink-3);line-height:1.7}
 footer code{font-family:var(--mono);font-size:11px;background:var(--surface-2);padding:1px 5px;border-radius:2px}
+/* tabs ----------------------------------------------------------- */
+.tabs{display:flex;gap:4px;margin-top:12px}
+.tabs a{font-size:12.5px;font-weight:600;text-decoration:none;color:var(--ink-2);padding:6px 13px;
+  border:1px solid var(--line);border-radius:3px;background:var(--surface)}
+.tabs a:hover{border-color:var(--accent);color:var(--accent)}
+.tabs a[aria-current="page"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.tabs a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+/* weekly totals -------------------------------------------------- */
+.wkwrap{overflow-x:auto}
+.wk{width:100%;border-collapse:collapse;font-size:12px;min-width:560px}
+.wk th{font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);font-weight:600;
+  text-align:left;padding:0 8px 7px;border-bottom:1px solid var(--line)}
+.wk td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.wk tr:last-child td{border-bottom:none}
+.wk td.when{font-family:var(--mono);font-size:11.5px;color:var(--ink-2);white-space:nowrap}
+.wk tr.cur td.when{color:var(--accent);font-weight:600}
+.wk .amt{font-family:var(--mono);font-size:13px;font-weight:500;white-space:nowrap}
+.wk .sub{font-size:10.5px;color:var(--ink-3);font-family:var(--mono);white-space:nowrap}
+.wk .none{color:var(--ink-3)}
+.wk .bar{height:4px;border-radius:0 2px 2px 0;background:var(--accent);margin-top:4px;min-width:2px}
+.wk .bartrack{background:var(--surface-2);border-radius:2px;max-width:120px}
+.wkmore{margin-top:10px;font:inherit;font-size:11.5px;font-weight:600;color:var(--accent);background:none;
+  border:1px solid var(--line);border-radius:3px;padding:5px 11px;cursor:pointer}
+.wkmore:hover{border-color:var(--accent)}
+.wolink{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 13px;
+  font-size:12px;font-weight:600;color:var(--accent-ink);background:var(--accent-soft);text-decoration:none;
+  border-bottom:1px solid var(--line)}
+.wolink:hover{text-decoration:underline}
+.chip.wo{border-left-color:var(--accent);font-weight:600}
+
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
@@ -167,6 +204,10 @@ footer code{font-family:var(--mono);font-size:11px;background:var(--surface-2);p
       <h1>Training Load Ledger</h1>
       <p class="sub">Every session from Garmin Connect, scored on one effort curve, set against the
         weather you actually ran in and what you said it felt like.</p>
+      <nav class="tabs" aria-label="Pages">
+        <a href="index.html" aria-current="page">Ledger</a>
+        <a href="workouts.html">Workouts</a>
+      </nav>
     </div>
     <div class="stamp" id="stamp"></div>
   </header>
@@ -200,6 +241,13 @@ footer code{font-family:var(--mono);font-size:11px;background:var(--surface-2);p
           <span><i class="key" style="background:var(--h4)"></i>Fatigue</span>
           <span><i class="key" style="background:var(--h2)"></i>Daily load</span>
         </div>
+      </section>
+
+      <section class="card">
+        <h3>Weekly totals</h3>
+        <p class="hint">Monday to Sunday. Bars compare each week with your biggest week for that sport.</p>
+        <div class="wkwrap"><table class="wk" id="weeks"></table></div>
+        <button class="wkmore" id="wkmore" type="button" hidden>Show all weeks</button>
       </section>
     </div>
 
@@ -313,7 +361,9 @@ function renderCal(){
         style="${bg}" data-day="${key}" type="button"
         aria-label="${key}, ${acts.length} session${acts.length === 1 ? "" : "s"}, load ${Math.round(day.load)}">
       <div class="dhead"><span class="dnum">${d}</span>${day.load ? `<span class="dload">${Math.round(day.load)}</span>` : ""}</div>
-      ${acts.slice(0,3).map(a => `<span class="chip" style="border-left-color:${TYPE_HUE[a.type] || "var(--ink-3)"}">${esc(a.name)}</span>`).join("")}
+      ${acts.slice(0,3).map(a => a.workout
+        ? `<span class="chip wo">${esc(a.workout)}</span>`
+        : `<span class="chip" style="border-left-color:${TYPE_HUE[a.type] || "var(--ink-3)"}">${esc(a.name)}</span>`).join("")}
       ${acts.length > 3 ? `<span class="chip">+${acts.length-3} more</span>` : ""}
       ${dayHasNote(key) ? `<span class="noted" title="has notes"></span>` : ""}
     </button>`;
@@ -350,12 +400,14 @@ function renderChart(){
   const bars = keys.map((k,i) => DAYS[k].load > 0
     ? `<rect x="${(x(i)-bw/2).toFixed(1)}" y="${y(DAYS[k].load).toFixed(1)}" width="${bw.toFixed(1)}"
         height="${Math.max(0.6, ih - (y(DAYS[k].load)-T)).toFixed(1)}" fill="var(--h2)" opacity=".85"/>` : "").join("");
-  let ticks = "", seen = "";
+  let ticks = "", seen = "", lastX = -99;
   keys.forEach((k,i) => {
     const mo = k.slice(0,7);
     if (mo !== seen && k.slice(8) === "01" || i === 0){
       if (mo === seen) return;
       seen = mo;
+      if (x(i) - lastX < 36) return;   // don't let a partial first month collide with the next
+      lastX = x(i);
       ticks += `<text x="${x(i).toFixed(1)}" y="${H-9}" text-anchor="middle" font-size="10"
         font-family="var(--mono)" fill="var(--ink-3)">${parse(k).toLocaleString(undefined,{month:"short"})}</text>`;
     }
@@ -400,7 +452,7 @@ function sessionCard(a){
     a.avg_hr ? ["Avg HR", a.avg_hr] : null,
     a.max_hr ? ["Max HR", a.max_hr] : null,
     a.elev_gain_ft ? ["Gain", `${a.elev_gain_ft} ft`] : null,
-    a.aerobic_te ? ["Aero TE", a.aerobic_te] : null
+    a.aerobic_te ? ["Aero TE", (+a.aerobic_te).toFixed(1)] : null
   ].filter(Boolean);
   const w = a.weather;
   return `<article class="sess" data-id="${a.id}">
@@ -408,6 +460,7 @@ function sessionCard(a){
       <h3 style="border-left:3px solid ${TYPE_HUE[a.type] || "var(--ink-3)"};padding-left:8px">${esc(a.name)}</h3>
       <div class="when">${a.start_time} &nbsp;·&nbsp; ${pretty(a.type)}${a.location ? " · " + esc(a.location) : ""}</div>
     </header>
+    ${a.workout ? `<a class="wolink" href="workouts.html#w-${a.id}">Workout: ${esc(a.workout)} <span aria-hidden="true">&rarr;</span></a>` : ""}
     <div class="stats">${stats.map(([k,v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("")}</div>
     ${w ? `<div class="wx">
         <span><i>Air</i><b>${Math.round(w.temp_f)}°</b>${w.feels_like_f != null && Math.abs(w.feels_like_f-w.temp_f) >= 3 ? `<i>felt ${Math.round(w.feels_like_f)}°</i>` : ""}</span>
@@ -479,6 +532,43 @@ function queueSave(id, patch){
   }, 700);
 }
 
+/* ================= weekly totals ================= */
+const SPORT_COLS = [
+  {k:"Running", unit:"mi"}, {k:"Cycling", unit:"mi"}, {k:"Hiking", unit:"mi"}, {k:"Swimming", unit:"yd"}
+];
+let showAllWeeks = false;
+const hm = m => m >= 60 ? `${Math.floor(m/60)}h ${String(Math.round(m%60)).padStart(2,"0")}m` : `${Math.round(m)}m`;
+function renderWeeks(){
+  const W = DATA.weeks || {};
+  const keys = Object.keys(W).sort().reverse();
+  if (!keys.length){ document.getElementById("weeks").closest(".card").hidden = true; return; }
+  const amt = (t, unit) => unit === "yd" ? Math.round(t.miles * 1760) : t.miles;
+  const max = {};
+  SPORT_COLS.forEach(c => max[c.k] = Math.max(0, ...keys.map(k => amt(W[k][c.k], c.unit))));
+  const shown = showAllWeeks ? keys : keys.slice(0, 8);
+  const thisMon = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay()+6)%7)); return iso(d); })();
+  const fmtAmt = (v, unit) => unit === "yd" ? v.toLocaleString() : v.toFixed(1);
+  document.getElementById("weeks").innerHTML =
+    `<thead><tr><th scope="col">Week of</th>${SPORT_COLS.map(c => `<th scope="col">${c.k}</th>`).join("")}</tr></thead><tbody>` +
+    shown.map(k => {
+      const end = parse(k); end.setDate(end.getDate()+6);
+      const lbl = `${parse(k).toLocaleDateString(undefined,{month:"short",day:"numeric"})} – ${end.toLocaleDateString(undefined,{month:"short",day:"numeric"})}`;
+      return `<tr class="${k === thisMon ? "cur" : ""}"><td class="when">${lbl}${k === thisMon ? "<br><span class='sub'>this week</span>" : ""}</td>` +
+        SPORT_COLS.map(c => {
+          const t = W[k][c.k], v = amt(t, c.unit);
+          if (!t.sessions) return `<td class="none" aria-label="none">—</td>`;
+          const pct = max[c.k] ? v / max[c.k] * 100 : 0;
+          return `<td><div class="amt">${v ? fmtAmt(v, c.unit) + " " + c.unit : hm(t.minutes)}</div>
+            <div class="sub">${t.sessions}× · ${hm(t.minutes)}${c.k !== "Swimming" && t.elev_ft ? ` · ${Math.round(t.elev_ft).toLocaleString()} ft` : ""}</div>
+            ${v ? `<div class="bartrack"><div class="bar" style="width:${pct.toFixed(1)}%"></div></div>` : ""}</td>`;
+        }).join("") + `</tr>`;
+    }).join("") + `</tbody>`;
+  const more = document.getElementById("wkmore");
+  more.hidden = keys.length <= 8;
+  more.textContent = showAllWeeks ? "Show recent weeks" : `Show all ${keys.length} weeks`;
+}
+document.getElementById("wkmore").addEventListener("click", () => { showAllWeeks = !showAllWeeks; renderWeeks(); });
+
 /* ================= chrome ================= */
 function renderChrome(){
   const r = DATA.range || {};
@@ -508,9 +598,9 @@ document.getElementById("today").addEventListener("click", () => {
   const t = new Date(); cursor = new Date(t.getFullYear(), t.getMonth(), 1);
   selected = TODAY; renderCal(); renderPanel();
 });
-renderChrome(); renderReadout(); renderCal(); renderChart(); renderPanel();
+renderChrome(); renderReadout(); renderCal(); renderChart(); renderWeeks(); renderPanel();
 
-claude.use("db").then(store => {
+(window.claude && claude.use ? claude.use("db") : Promise.resolve(null)).then(store => {
   if (!store) return;
   db = store;
   store.collection("notes").onSnapshot(snap => {

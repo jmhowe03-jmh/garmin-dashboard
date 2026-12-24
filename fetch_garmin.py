@@ -67,6 +67,42 @@ def fetch_activities(api, start, end):
     return acts
 
 
+RUN_TYPES = {"running", "track_running", "treadmill_running", "trail_running", "indoor_running"}
+LAPS = os.path.join(BASE, "data", "laps.json")
+LAP_FIELDS = ("lapIndex", "distance", "duration", "movingDuration", "averageHR", "maxHR",
+              "averageSpeed", "maxSpeed", "averageRunCadence", "elevationGain", "elevationLoss",
+              "intensityType")
+
+
+def fetch_laps(api, activities):
+    """Lap splits for every run, used to detect interval workouts.
+
+    Cached in data/laps.json by activity id, so only new runs cost an API call.
+    Only the fields the workout detector needs are kept (no GPS).
+    """
+    cache = {}
+    if os.path.exists(LAPS):
+        with open(LAPS) as f:
+            cache = json.load(f)
+    new = 0
+    for a in activities:
+        aid = str(a.get("activityId"))
+        type_key = (a.get("activityType") or {}).get("typeKey")
+        if type_key not in RUN_TYPES or aid in cache:
+            continue
+        try:
+            laps = (api.get_activity_splits(aid) or {}).get("lapDTOs") or []
+        except Exception as e:
+            print(f"  laps for {aid} failed: {e}")
+            continue
+        cache[aid] = [{k: l.get(k) for k in LAP_FIELDS} for l in laps]
+        new += 1
+    os.makedirs(os.path.dirname(LAPS), exist_ok=True)
+    with open(LAPS, "w") as f:
+        json.dump(cache, f)
+    print(f"Laps: {new} new runs fetched, {len(cache)} cached total.")
+
+
 def fetch_daily_wellness(api, start, end):
     """Resting HR and sleep per day -- context for how a session felt."""
     wellness = {}
@@ -107,6 +143,7 @@ def main():
 
     api = connect()
     activities = fetch_activities(api, start, end)
+    fetch_laps(api, activities)
     wellness = fetch_daily_wellness(api, start, end)
 
     profile = {}

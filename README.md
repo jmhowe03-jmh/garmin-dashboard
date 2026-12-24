@@ -1,26 +1,35 @@
 # Training Load Ledger
 
-A personal Garmin training dashboard: a calendar of every activity, plus
-fitness, fatigue and form curves, a consistent effort score across all
-sports, and the actual weather for each session.
+A personal Garmin training dashboard with two pages:
 
-It is one static HTML page (`index.html`) with the data baked in, so it can be
-opened straight from disk or hosted free on GitHub Pages.
+- **Ledger** (`index.html`): a calendar of every activity, fitness / fatigue /
+  form curves, a consistent effort score across all sports, the weather for each
+  session, and **weekly totals** (Monday–Sunday) for running, cycling, hiking
+  and swimming.
+- **Workouts** (`workouts.html`): every run with repeats in it, found
+  automatically from your lap splits (300s, 400s, 800s, 1Ks, mile, 2 mile and
+  3 mile repeats, ladders, timed intervals), with a summary of each session,
+  rep-by-rep splits, an outcome, and a chart of your rep pace over time.
+
+Both are static HTML pages with the data baked in, so they open straight from
+disk or can be hosted free on GitHub Pages.
 
 ## How it works
 
 ```
-fetch_garmin.py  →  data/activities_raw.json   (pulls from Garmin Connect)
-build.py         →  data/dashboard.json        (effort scores, fitness/fatigue/form, weather)
-render.py        →  index.html                 (injects the data into template.html)
+fetch_garmin.py  →  data/activities_raw.json, data/laps.json   (pulls from Garmin Connect)
+build.py         →  data/dashboard.json     (effort, fitness/fatigue/form, weather, weekly totals, workouts)
+render.py        →  index.html, workouts.html
 ```
 
 | File | Purpose |
 |---|---|
-| `fetch_garmin.py` | Logs in to Garmin Connect and downloads activities, resting HR and sleep for the last `lookback_days`. |
+| `fetch_garmin.py` | Logs in to Garmin Connect and downloads activities, lap splits for every run, resting HR and sleep for the last `lookback_days`. Laps are cached, so only new runs are fetched. |
 | `build.py` | Scores every activity with TRIMP (heart-rate based, MET fallback when no HR), computes fitness (42-day) / fatigue (7-day) / form, and looks up weather from Open-Meteo (free, no key). |
-| `render.py` | Writes `index.html`. Drops exact GPS coordinates so they never end up on the web. |
-| `template.html` | The page design. Edit this, not `index.html`. |
+| `workouts.py` | Finds repeat workouts in the lap data and writes their summaries. Used by `build.py`. |
+| `render.py` | Writes `index.html` and `workouts.html`. Drops exact GPS coordinates so they never end up on the web. |
+| `template.html` | Ledger page design, and the shared stylesheet for both pages. Edit this, not `index.html`. |
+| `workouts_template.html` | Workouts page design. Edit this, not `workouts.html`. |
 | `config.json` | Your settings (see below). |
 
 ## Setup (one time)
@@ -61,12 +70,42 @@ script will just ask you to log in again.
 To publish the update to GitHub Pages:
 
 ```bash
-git add index.html
+git add index.html workouts.html
 git commit -m "Update dashboard"
 git push
 ```
 
 The site refreshes about a minute after the push.
+
+## How workouts are detected
+
+Workout detection only works if your watch saves a lap for each rep. Pressing
+the lap button at the start and end of every rep does this, and so does a
+structured workout on the watch. Auto-lap every mile is fine for warm-ups:
+those laps merge back together.
+
+For each run:
+
+1. **Work laps** are laps run within about 12% of the session's fastest pace
+   (adjusted slightly for distance, so 400s and miles in one session both count).
+2. Back-to-back work laps **merge into one rep** unless a recovery separates
+   them: a jog at least 15% slower, or a stop. So a 2-mile rep split by
+   auto-lap stays one rep, and steady marathon-pace miles stay one long effort
+   instead of being counted as "mile repeats".
+3. Each rep is matched to a **standard distance** (200m, 300m, 400m, 500m, 600m,
+   800m, 1K, 1200m, 1500m, mile, 2K, 3K, 2 mile, 3 mile, 5K; within 5% or
+   25 m), or failing that a **standard time** (1:00 to 20:00).
+4. The run is flagged when it has **2+ reps of one distance, or 3+ reps
+   in total** (ladders). The reps must add up to at least 1500 m and average at
+   least 10% faster than the run's easy laps.
+
+Outcomes compare the first third of reps with the last third:
+**Negative split** (2%+ faster), **Slight fade** (2–4% slower), **Faded** (4%+
+slower). Otherwise **Locked in** (all reps within 3%), **Steady** (within 6%)
+or **Uneven**. Ladders, which have no repeated distance, show **Completed**.
+
+To tune the thresholds, edit the constants at the top of `workouts.py`, then
+run `build.py` and `render.py`.
 
 ## Hosting on GitHub Pages
 
@@ -109,4 +148,6 @@ The site refreshes about a minute after the push.
 - **Banner says SAMPLE DATA:** `data/activities_raw.json` is synthetic. Run
   `fetch_garmin.py` to pull your real activities.
 - **Site shows a 404:** check that Pages is set to `main` / `(root)` and that
-  `index.html` is committed.
+  `index.html` and `workouts.html` are committed.
+- **A workout isn't detected:** check that it has a lap for each rep in Garmin
+  Connect. If every rep is one long lap, there's nothing to split on.

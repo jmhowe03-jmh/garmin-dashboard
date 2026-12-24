@@ -15,10 +15,13 @@ from datetime import date, datetime, timedelta
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
+import workouts
+
 BASE = os.path.dirname(os.path.abspath(__file__))
 RAW = os.path.join(BASE, "data", "activities_raw.json")
 OUT = os.path.join(BASE, "data", "dashboard.json")
 WCACHE = os.path.join(BASE, "cache", "weather.json")
+LAPS = os.path.join(BASE, "data", "laps.json")
 CONFIG = os.path.join(BASE, "config.json")
 
 WEATHER_CODES = {
@@ -161,6 +164,45 @@ def ewma_series(daily_load, days_span, start, end):
     return out
 
 
+# ----------------------------------------------------------------- weeks
+
+SPORTS = {
+    "Running": {"running", "trail_running", "treadmill_running", "track_running",
+                "indoor_running", "ultra_run", "street_running"},
+    "Cycling": {"cycling", "road_biking", "mountain_biking", "indoor_cycling", "virtual_ride",
+                "gravel_cycling", "cyclocross", "e_bike_fitness", "e_bike_mountain"},
+    "Hiking": {"hiking"},
+    "Swimming": {"lap_swimming", "open_water_swimming", "swimming"},
+}
+
+
+def weekly_totals(acts, start, end):
+    """Distance, time and session count per sport for each Monday-Sunday week."""
+    def monday(d):
+        return d - timedelta(days=d.weekday())
+
+    weeks = {}
+    wk = monday(start)
+    while wk <= end:
+        weeks[wk.isoformat()] = {s: {"sessions": 0, "miles": 0.0, "minutes": 0.0, "elev_ft": 0}
+                                 for s in SPORTS}
+        wk += timedelta(days=7)
+    for a in acts:
+        sport = next((s for s, keys in SPORTS.items() if a["type"] in keys), None)
+        if not sport:
+            continue
+        t = weeks[monday(date.fromisoformat(a["date"])).isoformat()][sport]
+        t["sessions"] += 1
+        t["miles"] += a["distance_mi"] or 0
+        t["minutes"] += a["minutes"] or 0
+        t["elev_ft"] += a["elev_gain_ft"] or 0
+    for w in weeks.values():
+        for t in w.values():
+            t["miles"] = round(t["miles"], 2)
+            t["minutes"] = round(t["minutes"], 1)
+    return weeks
+
+
 # ----------------------------------------------------------------- shape
 
 def normalize(raw, cfg):
@@ -264,6 +306,15 @@ def main():
         }
         day += timedelta(days=1)
 
+    weeks = weekly_totals(acts, start, end)
+
+    found = workouts.detect_all(acts, load_json(LAPS, {}))
+    by_id = {w["id"]: w for w in found}
+    for a in acts:
+        if a["id"] in by_id:
+            a["workout"] = by_id[a["id"]]["structure"]
+    print(f"Workouts: {len(found)} repeat sessions detected.")
+
     payload = {
         "sample": bool(raw.get("synthetic")),
         "generated_at": datetime.now().isoformat(timespec="seconds"),
@@ -271,6 +322,8 @@ def main():
         "range": {"start": start.isoformat(), "end": end.isoformat()},
         "activities": acts,
         "days": days,
+        "weeks": weeks,
+        "workouts": found,
     }
     with open(OUT, "w") as f:
         json.dump(payload, f)
